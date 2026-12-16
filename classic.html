@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>Cape Town Drive 3D</title>
+
+<link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:white;font-family:Arial;touch-action:none}
+#map{position:absolute;inset:0}
+.top{position:absolute;top:12px;left:12px;right:12px;z-index:10;display:flex;justify-content:space-between;align-items:center}
+.brand,.camera,.speed,.location,.limit{background:#101820ed;border:1px solid #ffffff40;border-radius:12px;padding:11px}
+.brand{font-size:12px;font-weight:900;letter-spacing:1px}
+.brand small{display:block;color:#aabac5;font-size:9px;margin-top:4px}
+.camera{color:white;font-weight:bold;font-size:11px}
+.btns{display:flex;gap:6px}
+.hud{position:absolute;top:78px;left:12px;z-index:10;display:flex;gap:8px;align-items:stretch}
+.speed strong{font-size:26px}
+.speed span{font-size:10px}
+.speed.over strong{color:#ff5a5a}
+.location b{font-size:11px;display:block}
+.location small{display:block;margin-top:4px;font-size:9px;color:#bdcbd4;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.limit{display:flex;align-items:center;justify-content:center;padding:6px}
+.limit i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;border:4px solid #d62828;color:#111;font-style:normal;font-weight:900;font-size:14px}
+.side{position:absolute;top:78px;right:12px;z-index:10;display:flex;flex-direction:column;gap:8px}
+.side button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff40;background:#101820ed;color:white;font-size:20px}
+.places{position:absolute;top:78px;right:64px;z-index:20;background:#101820f5;border:1px solid #ffffff40;border-radius:12px;padding:8px;display:none;max-height:60%;overflow:auto}
+.places.open{display:block}
+.places button{display:block;width:100%;text-align:left;color:white;background:none;border:0;border-bottom:1px solid #ffffff22;padding:11px 14px;font-size:13px}
+.places button:last-child{border-bottom:0}
+.car{position:absolute;z-index:5;top:53%;left:50%;width:220px;height:220px;transform:translate(-50%,-50%);pointer-events:none}
+.car canvas{width:100%;height:100%;display:block}
+.controls{position:absolute;bottom:25px;left:12px;right:12px;z-index:15;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+button{cursor:pointer;touch-action:none}
+.steer,.pedal{pointer-events:auto;color:white;border:1px solid #ffffff55;border-radius:15px;background:#17232dee;font-weight:bold}
+.steer{width:58px;height:58px;font-size:23px}
+.pedals{display:flex;gap:9px}
+.pedal{width:72px;height:65px;font-size:11px}
+.gas{background:#167d48}
+.brake{background:#a52b2b}
+.cockpit{position:absolute;z-index:8;bottom:0;left:0;width:100%;height:39%;background:linear-gradient(transparent,#101820 35%,#080b10);pointer-events:none}
+.cockpit.hidden{display:none}
+.dashboard{position:absolute;bottom:0;width:100%;height:75px;background:linear-gradient(#303b44,#080b10);border-top:5px solid #53616b;display:flex;align-items:center;justify-content:space-around;font-size:12px;font-weight:bold}
+.wheel{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);font-size:65px;color:#222c35}
+.loading{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#101820;font-weight:bold}
+.loading.hidden{display:none}
+.note{position:absolute;bottom:3px;left:5px;z-index:4;font-size:8px;color:#eee;background:#101820aa;padding:4px}
+.traffic-car{width:22px;height:40px;filter:drop-shadow(0 3px 3px #0009)}
+.traffic-car svg{width:100%;height:100%}
+.toast{position:absolute;top:140px;left:50%;transform:translateX(-50%);z-index:12;background:#101820ee;border:1px solid #ffffff40;border-radius:20px;padding:7px 14px;font-size:11px;display:none;white-space:nowrap}
+.toast.show{display:block}
+.pausebox{position:absolute;inset:0;z-index:25;display:none;place-items:center;background:#000a;font-weight:900;font-size:26px;letter-spacing:3px}
+.pausebox.show{display:grid}
+#nightTint{position:absolute;inset:0;z-index:3;background:rgba(8,18,60,.38);mix-blend-mode:multiply;display:none;pointer-events:none}
+#beam{position:absolute;z-index:4;left:50%;top:14%;width:230px;height:42%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 100%,#fff4c488,transparent 70%);display:none;pointer-events:none}
+body.night #nightTint,body.night #beam{display:block}
+body.night #map canvas.maplibregl-canvas{filter:brightness(.5) saturate(.8)}
+@media(min-width:700px){.controls{max-width:650px;left:50%;right:auto;width:calc(100% - 30px);transform:translateX(-50%)}}
+</style>
+</head>
+
+<body>
+<div id="map"></div>
+<div id="nightTint"></div>
+<div id="beam"></div>
+
+<header class="top">
+ <div class="brand">🇿🇦 CAPE TOWN DRIVE 3D
+  <small>EXPLORE. DRIVE. ENJOY.</small>
+ </div>
+ <div class="btns">
+  <button class="camera" id="camera">CAMERA: 3RD</button>
+  <button class="camera" id="pause">⏸</button>
+ </div>
+</header>
+
+<div class="hud">
+ <div class="speed" id="speedBox"><strong id="speed">0</strong> <span>KM/H</span></div>
+ <div class="location"><b id="place">CAPE TOWN</b><small id="street">SOUTH AFRICA</small></div>
+ <div class="limit"><i id="limit">--</i></div>
+</div>
+
+<div class="side">
+ <button id="placesBtn" aria-label="Places">📍</button>
+ <button id="nightBtn" aria-label="Day or night">🌙</button>
+</div>
+<div class="places" id="places"></div>
+<div class="toast" id="toast"></div>
+
+<div class="car" id="car"></div>
+
+<div class="cockpit hidden" id="cockpit">
+ <div class="wheel" id="steerWheel">◉</div>
+ <div class="dashboard">
+  <span id="dashSpeed">0 KM/H</span>
+  <span>● ENGINE ON</span>
+ </div>
+</div>
+
+<div class="controls">
+ <button class="steer" id="left">◀</button>
+ <button class="steer" id="right">▶</button>
+ <div class="pedals">
+  <button class="pedal brake" id="brake">BRAKE</button>
+  <button class="pedal gas" id="gas">ACCEL</button>
+ </div>
+</div>
+
+<div class="pausebox" id="pauseBox">PAUSED</div>
+<div class="note">Map data © OpenStreetMap contributors</div>
+<div class="loading" id="loading">LOADING CAPE TOWN...</div>
+
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+<script>
+// ===================================
+// 0. HELPERS (local metre projection)
+// ===================================
+
+const LAT0=-33.93;
+const MX=111320*Math.cos(LAT0*Math.PI/180); // metres per degree longitude
+const MY=110540;                            // metres per degree latitude
+const toXY=(lng,lat)=>[lng*MX,lat*MY];
+const toLL=(x,y)=>[x/MX,y/MY];
+const wrapPI=a=>{
+ while(a>Math.PI)a-=2*Math.PI;
+ while(a<-Math.PI)a+=2*Math.PI;
+ return a;
+};
+
+function toast(text){
+ const t=document.getElementById('toast');
+ if(!text){t.classList.remove('show');return;}
+ t.textContent=text;
+ t.classList.add('show');
+}
+
+// ===================================
+// 1. 3D CAR
+// ===================================
+
+let carScene,carCamera,carRenderer,carBodyGroup,carHemi,carSun;
+let spinningWheels=[];
+let firstPerson=false;
+
+function build3DCar(){
+ const host=document.getElementById('car');
+
+ carScene=new THREE.Scene();
+
+ carCamera=new THREE.PerspectiveCamera(34,1,.1,100);
+ carCamera.position.set(4.2,4,6.8);
+ carCamera.lookAt(0,.65,0);
+
+ carRenderer=new THREE.WebGLRenderer({
+  alpha:true,
+  antialias:true
+ });
+
+ carRenderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ carRenderer.setSize(220,220);
+ carRenderer.setClearColor(0x000000,0);
+ host.appendChild(carRenderer.domElement);
+
+ carHemi=new THREE.HemisphereLight(0xddeeff,0x343434,2);
+ carScene.add(carHemi);
+
+ carSun=new THREE.DirectionalLight(0xffffff,2.4);
+ carSun.position.set(4,8,5);
+ carScene.add(carSun);
+
+ // Soft contact shadow so the car never looks like it floats
+ const shadowCanvas=document.createElement('canvas');
+ shadowCanvas.width=shadowCanvas.height=64;
+ const sctx=shadowCanvas.getContext('2d');
+ const grad=sctx.createRadialGradient(32,32,4,32,32,32);
+ grad.addColorStop(0,'rgba(0,0,0,.65)');
+ grad.addColorStop(1,'rgba(0,0,0,0)');
+ sctx.fillStyle=grad;
+ sctx.fillRect(0,0,64,64);
+ const shadow=new THREE.Mesh(
+  new THREE.PlaneGeometry(2.9,4.6),
+  new THREE.MeshBasicMaterial({
+   map:new THREE.CanvasTexture(shadowCanvas),
+   transparent:true,depthWrite:false
+  })
+ );
+ shadow.rotation.x=-Math.PI/2;
+ shadow.position.y=.012;
+ carScene.add(shadow);
+
+ carBodyGroup=new THREE.Group();
+ carScene.add(carBodyGroup);
+
+ const red=new THREE.MeshStandardMaterial({
+  color:0xc91f25,metalness:.65,roughness:.28
+ });
+
+ const dark=new THREE.MeshStandardMaterial({
+  color:0x101820,metalness:.2,roughness:.35
+ });
+
+ const glass=new THREE.MeshStandardMaterial({
+  color:0x78b8d0,metalness:.25,roughness:.12,
+  transparent:true,opacity:.72
+ });
+
+ const chrome=new THREE.MeshStandardMaterial({
+  color:0xb8c3c9,metalness:.85,roughness:.2
+ });
+
+ const lamp=new THREE.MeshStandardMaterial({
+  color:0xfff2bd,
+  emissive:0xffd36a,
+  emissiveIntensity:1.4
+ });
+
+ // Main body
+ const body=new THREE.Mesh(
+  new THREE.BoxGeometry(1.65,.48,3.25),red
+ );
+ body.position.y=.62;
+ carBodyGroup.add(body);
+
+ // Bonnet
+ const hood=new THREE.Mesh(
+  new THREE.BoxGeometry(1.58,.18,.88),red
+ );
+ hood.position.set(0,.88,-1.05);
+ carBodyGroup.add(hood);
+
+ // Glass cabin
+ const cabin=new THREE.Mesh(
+  new THREE.BoxGeometry(1.34,.72,1.55),glass
+ );
+ cabin.position.set(0,1.17,.12);
+ carBodyGroup.add(cabin);
+
+ // Roof
+ const roof=new THREE.Mesh(
+  new THREE.BoxGeometry(1.28,.12,1.35),red
+ );
+ roof.position.set(0,1.57,.12);
+ carBodyGroup.add(roof);
+
+ // Front and rear windows
+ const frontGlass=new THREE.Mesh(
+  new THREE.BoxGeometry(1.27,.58,.06),glass
+ );
+ frontGlass.position.set(0,1.17,-.68);
+ frontGlass.rotation.x=-.22;
+ carBodyGroup.add(frontGlass);
+
+ const rearGlass=frontGlass.clone();
+ rearGlass.position.z=.9;
+ rearGlass.rotation.x=.22;
+ carBodyGroup.add(rearGlass);
+
+ // Headlights and rear lights
+ for(const x of [-.57,.57]){
+  const head=new THREE.Mesh(
+   new THREE.BoxGeometry(.34,.13,.08),lamp
+  );
+  head.position.set(x,.76,-1.65);
+  carBodyGroup.add(head);
+
+  const tail=new THREE.Mesh(
+   new THREE.BoxGeometry(.3,.13,.08),
+   new THREE.MeshStandardMaterial({
+    color:0xff2020,emissive:0x990000
+   })
+  );
+  tail.position.set(x,.76,1.65);
+  carBodyGroup.add(tail);
+ }
+
+ // Four wheels
+ for(const x of [-.88,.88]){
+  for(const z of [-1.05,1.05]){
+   const wheel=new THREE.Mesh(
+    new THREE.CylinderGeometry(.37,.37,.22,20),dark
+   );
+
+   wheel.rotation.z=Math.PI/2;
+   wheel.position.set(x,.4,z);
+   carBodyGroup.add(wheel);
+   spinningWheels.push(wheel);
+
+   const hub=new THREE.Mesh(
+    new THREE.CylinderGeometry(.17,.17,.235,16),chrome
+   );
+
+   hub.rotation.z=Math.PI/2;
+   hub.position.set(x,.4,z);
+   carBodyGroup.add(hub);
+  }
+ }
+
+ // Front bumper
+ const bumper=new THREE.Mesh(
+  new THREE.BoxGeometry(1.5,.16,.16),chrome
+ );
+ bumper.position.set(0,.43,-1.68);
+ carBodyGroup.add(bumper);
+}
+
+function render3DCar(){
+ if(carRenderer&&!firstPerson){
+  carRenderer.render(carScene,carCamera);
+ }
+ requestAnimationFrame(render3DCar);
+}
+
+try{
+ build3DCar();
+ render3DCar();
+}catch(e){
+ console.error('3D car error:',e);
+}
+
+// ===================================
+// 2. CAPE TOWN MAP
+// ===================================
+
+const map=new maplibregl.Map({
+ container:'map',
+ style:'https://tiles.openfreemap.org/styles/liberty',
+ center:[18.4241,-33.9249],
+ zoom:15.2,
+ pitch:63,
+ bearing:0,
+ antialias:true
+});
+
+map.addControl(
+ new maplibregl.NavigationControl({
+  showCompass:true,
+  showZoom:false
+ }),
+ 'bottom-right'
+);
+
+let buildingLayerReady=false;
+
+map.on('load',()=>{
+ // Put the car a little lower than the true map centre so it sits on the road
+ map.setPadding({top:Math.round(innerHeight*.06),left:0,right:0,bottom:0});
+
+ const sources=map.getStyle().sources;
+ const source=sources.openmaptiles
+  ?'openmaptiles'
+  :Object.keys(sources).find(k=>sources[k].type==='vector');
+
+ if(source){
+  try{
+   const firstSymbol=map.getStyle().layers.find(
+    layer=>layer.type==='symbol'
+   );
+
+   map.addLayer({
+    id:'cape-town-buildings-3d',
+    source:source,
+    'source-layer':'building',
+    type:'fill-extrusion',
+    minzoom:14,
+    paint:{
+     'fill-extrusion-color':'#8799a3',
+     'fill-extrusion-height':[
+      'coalesce',['to-number',['get','render_height']],8
+     ],
+     'fill-extrusion-base':[
+      'coalesce',['to-number',['get','render_min_height']],0
+     ],
+     'fill-extrusion-opacity':.9
+    }
+   },firstSymbol?.id);
+   buildingLayerReady=true;
+  }catch(e){
+   console.log('3D buildings unavailable',e);
+  }
+ }
+
+ document.getElementById('loading').classList.add('hidden');
+});
+
+// ===================================
+// 3. ROAD NETWORK (real OpenStreetMap roads, loaded in tiles)
+// ===================================
+// Roads are stored as short segments in a spatial grid so the physics can
+// ask "where is the nearest road?" every frame, cheaply, on a phone.
+
+const ROAD={
+ motorway:{hw:11,limit:120},motorway_link:{hw:7,limit:80},
+ trunk:{hw:10,limit:100},trunk_link:{hw:7,limit:80},
+ primary:{hw:9,limit:80},primary_link:{hw:6,limit:60},
+ secondary:{hw:8,limit:60},secondary_link:{hw:6,limit:60},
+ tertiary:{hw:7,limit:60},tertiary_link:{hw:6,limit:50},
+ residential:{hw:6,limit:50},unclassified:{hw:6,limit:50},
+ living_street:{hw:5,limit:30}
+};
+const TRAFFIC_CLASSES=new Set(['primary','secondary','tertiary','residential','unclassified']);
+
+const CELL=60; // metres
+const grid=new Map();
+const seenWays=new Set();
+const cellKey=(cx,cy)=>cx*200003+cy;
+
+function addSegment(seg){
+ const minx=Math.min(seg.ax,seg.bx),maxx=Math.max(seg.ax,seg.bx);
+ const miny=Math.min(seg.ay,seg.by),maxy=Math.max(seg.ay,seg.by);
+ for(let cx=Math.floor(minx/CELL);cx<=Math.floor(maxx/CELL);cx++){
+  for(let cy=Math.floor(miny/CELL);cy<=Math.floor(maxy/CELL);cy++){
+   const k=cellKey(cx,cy);
+   let list=grid.get(k);
+   if(!list){list=[];grid.set(k,list);}
+   list.push(seg);
+  }
+ }
+}
+
+function addWay(way){
+ if(seenWays.has(way.id)||!way.geometry||way.geometry.length<2)return;
+ seenWays.add(way.id);
+
+ const tags=way.tags||{};
+ const cls=ROAD[tags.highway];
+ if(!cls)return;
+
+ let limit=cls.limit;
+ const ms=parseInt(tags.maxspeed,10);
+ if(ms>0&&ms<=130)limit=ms;
+
+ const oneway=tags.oneway==='yes'||tags.junction==='roundabout';
+ const hw=oneway?Math.min(cls.hw,6.5):cls.hw;
+ const name=tags.name||tags.ref||'';
+
+ const pts=way.geometry.map(p=>toXY(p.lon,p.lat));
+ for(let i=0;i<pts.length-1;i++){
+  const [ax,ay]=pts[i],[bx,by]=pts[i+1];
+  const dx=bx-ax,dy=by-ay;
+  const len2=dx*dx+dy*dy;
+  if(len2<.01)continue;
+  addSegment({ax,ay,bx,by,dx,dy,len2,len:Math.sqrt(len2),hw,limit,name,oneway});
+ }
+
+ if(TRAFFIC_CLASSES.has(tags.highway)&&way.geometry.length>=4){
+  roadRoutes.push(makeRoute(way.geometry.map(p=>[p.lon,p.lat])));
+ }
+}
+
+// Nearest road to a point. Prefers roads that run the same way the car is heading,
+// so side streets at a junction do not steal the car from the main road.
+function nearestRoad(x,y,heading,rings){
+ rings=rings||1;
+ const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
+ const fx=Math.sin(heading),fy=Math.cos(heading);
+ let best=null,bestScore=1e9;
+
+ for(let i=-rings;i<=rings;i++){
+  for(let j=-rings;j<=rings;j++){
+   const list=grid.get(cellKey(cx+i,cy+j));
+   if(!list)continue;
+   for(const s of list){
+    let t=((x-s.ax)*s.dx+(y-s.ay)*s.dy)/s.len2;
+    t=t<0?0:t>1?1:t;
+    const qx=s.ax+s.dx*t,qy=s.ay+s.dy*t;
+    const d=Math.hypot(x-qx,y-qy);
+    const align=Math.abs((s.dx*fx+s.dy*fy)/s.len);
+    const score=d+(rings>1?0:6*(1-align));
+    if(score<bestScore){
+     bestScore=score;
+     best={seg:s,px:qx,py:qy,d};
+    }
+   }
+  }
+ }
+ return best;
+}
+
+// ---- tile loading (data-efficient: only the area around the car) ----
+const TS=.02; // degrees (~2 km)
+const loadedTiles=new Set();
+const loadingTiles=new Set();
+const retryAt=new Map();
+const tileQueue=[];
+let tileBusy=false;
+
+const OVERPASS=[
+ 'https://overpass-api.de/api/interpreter',
+ 'https://overpass.kumi.systems/api/interpreter',
+ 'https://overpass.private.coffee/api/interpreter'
+];
+
+const tileId=(tx,ty)=>tx+','+ty;
+const tileOf=(x,y)=>{
+ const [lng,lat]=toLL(x,y);
+ return [Math.floor(lng/TS),Math.floor(lat/TS)];
+};
+const tileLoaded=(x,y)=>{
+ const [tx,ty]=tileOf(x,y);
+ return loadedTiles.has(tileId(tx,ty));
+};
+
+async function fetchTile(tx,ty){
+ const s=ty*TS,w=tx*TS,n=s+TS,e=w+TS;
+ const query=`[out:json][timeout:25];
+ way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|residential|unclassified|living_street)$"]
+ (${s},${w},${n},${e});
+ out geom;`;
+
+ let lastError;
+ for(const url of OVERPASS){
+  try{
+   const ctrl=new AbortController();
+   const timer=setTimeout(()=>ctrl.abort(),30000);
+   const response=await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'data='+encodeURIComponent(query),
+    signal:ctrl.signal
+   });
+   clearTimeout(timer);
+   if(!response.ok)throw new Error('Road server '+response.status);
+   return await response.json();
+  }catch(e){
+   lastError=e;
+  }
+ }
+ throw lastError;
+}
+
+async function processTileQueue(){
+ if(tileBusy)return;
+ tileBusy=true;
+
+ while(tileQueue.length){
+  const [tx,ty]=tileQueue.shift();
+  const id=tileId(tx,ty);
+  try{
+   const data=await fetchTile(tx,ty);
+   data.elements.forEach(addWay);
+   loadedTiles.add(id);
+   startTrafficOnce();
+  }catch(e){
+   console.error('Road tile failed',id,e);
+   retryAt.set(id,Date.now()+8000);
+  }
+  loadingTiles.delete(id);
+ }
+
+ tileBusy=false;
+}
+
+function requestTile(tx,ty,urgent){
+ const id=tileId(tx,ty);
+ if(loadedTiles.has(id)||loadingTiles.has(id))return;
+ if((retryAt.get(id)||0)>Date.now())return;
+ loadingTiles.add(id);
+ if(urgent)tileQueue.unshift([tx,ty]);else tileQueue.push([tx,ty]);
+ processTileQueue();
+}
+
+// Load the tile the car is in, plus neighbours when it gets close to an edge.
+function ensureTiles(){
+ const [lng,lat]=toLL(px,py);
+ const tx=Math.floor(lng/TS),ty=Math.floor(lat/TS);
+ requestTile(tx,ty,true);
+
+ const m=.004;
+ const fx=lng/TS-tx,fy=lat/TS-ty;
+ const nearW=fx<m/TS,nearE=fx>1-m/TS,nearS=fy<m/TS,nearN=fy>1-m/TS;
+ if(nearW)requestTile(tx-1,ty);
+ if(nearE)requestTile(tx+1,ty);
+ if(nearS)requestTile(tx,ty-1);
+ if(nearN)requestTile(tx,ty+1);
+ if(nearW&&nearS)requestTile(tx-1,ty-1);
+ if(nearW&&nearN)requestTile(tx-1,ty+1);
+ if(nearE&&nearS)requestTile(tx+1,ty-1);
+ if(nearE&&nearN)requestTile(tx+1,ty+1);
+
+ const here=loadedTiles.has(tileId(tx,ty));
+ if(!here){
+  toast((retryAt.get(tileId(tx,ty))||0)>Date.now()
+   ?'Road data unavailable - retrying...'
+   :'Loading roads...');
+ }else{
+  toast('');
+ }
+}
+
+// ===================================
+// 4. DRIVING CONTROLS
+// ===================================
+
+let speed=0;
+let hdg=0;          // radians, clockwise from north
+let steering=0;     // button input -1 / 0 / 1
+let steerAng=0;     // smoothed steering -1..1
+let accelerating=false;
+let braking=false;
+let lastTime=0;
+let paused=false;
+
+let px=0,py=0;      // car position in metres
+let lastGood={x:0,y:0};
+let curSeg=null;
+let snapPending=false;
+
+(function initPos(){
+ const c=map.getCenter();
+ [px,py]=toXY(c.lng,c.lat);
+ lastGood={x:px,y:py};
+ snapPending=true;
+})();
+
+function hold(id,down,up){
+ const el=document.getElementById(id);
+
+ el.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  el.setPointerCapture(e.pointerId);
+  down();
+ });
+
+ ['pointerup','pointercancel','lostpointercapture']
+ .forEach(event=>el.addEventListener(event,up));
+}
+
+hold('gas',()=>accelerating=true,()=>accelerating=false);
+hold('brake',()=>braking=true,()=>braking=false);
+
+hold('left',()=>steering=-1,()=>{
+ if(steering===-1)steering=0;
+});
+
+hold('right',()=>steering=1,()=>{
+ if(steering===1)steering=0;
+});
+
+// ===================================
+// 5. CAMERA
+// ===================================
+
+document.getElementById('camera').onclick=()=>{
+ firstPerson=!firstPerson;
+
+ document.getElementById('camera').textContent=
+  firstPerson?'CAMERA: 1ST':'CAMERA: 3RD';
+
+ document.getElementById('cockpit')
+  .classList.toggle('hidden',!firstPerson);
+
+ document.getElementById('car').style.display=
+  firstPerson?'none':'block';
+
+ map.setPitch(firstPerson?57:63);
+};
+
+// ===================================
+// 6. PLACES, PAUSE, DAY / NIGHT
+// ===================================
+
+const PLACES=[
+ {name:'Cape Town CBD',lat:-33.9249,lng:18.4241},
+ {name:'Long Street',lat:-33.9255,lng:18.4180},
+ {name:'V&A Waterfront',lat:-33.9025,lng:18.4232},
+ {name:'Green Point',lat:-33.9060,lng:18.4030},
+ {name:'Sea Point Promenade',lat:-33.9170,lng:18.3860},
+ {name:'Camps Bay',lat:-33.9503,lng:18.3777},
+ {name:'Hout Bay',lat:-34.0495,lng:18.3565},
+ {name:'Table Mountain Cableway',lat:-33.9480,lng:18.4030},
+ {name:'Woodstock',lat:-33.9270,lng:18.4470}
+];
+
+const placesEl=document.getElementById('places');
+PLACES.forEach(p=>{
+ const b=document.createElement('button');
+ b.textContent=p.name;
+ b.onclick=()=>{
+  placesEl.classList.remove('open');
+  teleport(p.lat,p.lng);
+ };
+ placesEl.appendChild(b);
+});
+document.getElementById('placesBtn').onclick=()=>placesEl.classList.toggle('open');
+
+function teleport(lat,lng){
+ [px,py]=toXY(lng,lat);
+ lastGood={x:px,y:py};
+ speed=0;
+ curSeg=null;
+ snapPending=true;
+ map.jumpTo({center:[lng,lat]});
+ ensureTiles();
+}
+
+document.getElementById('pause').onclick=()=>{
+ paused=!paused;
+ document.getElementById('pause').textContent=paused?'▶':'⏸';
+ document.getElementById('pauseBox').classList.toggle('show',paused);
+};
+
+let night=false;
+document.getElementById('nightBtn').onclick=()=>{
+ night=!night;
+ document.body.classList.toggle('night',night);
+ document.getElementById('nightBtn').textContent=night?'☀️':'🌙';
+ if(carHemi){
+  carHemi.intensity=night?.7:2;
+  carSun.intensity=night?.6:2.4;
+ }
+ if(buildingLayerReady){
+  map.setPaintProperty('cape-town-buildings-3d','fill-extrusion-color',night?'#4a5a66':'#8799a3');
+ }
+};
+
+// ===================================
+// 7. TRAFFIC (on real roads, driving on the left like South Africa)
+// ===================================
+
+const trafficColors=[
+ '#ffffff','#171717','#d62828',
+ '#164b91','#d9ad26','#777777',
+ '#eeeeee','#287b48'
+];
+
+const trafficCars=[];
+const roadRoutes=[];
+let trafficStarted=false;
+
+function makeTrafficCar(color){
+ const el=document.createElement('div');
+ el.className='traffic-car';
+
+ el.innerHTML=`
+ <svg viewBox="0 0 50 90">
+  <path d="M14 4 Q25 0 36 4 L45 22
+  L48 70 Q47 84 37 87 L13 87
+  Q3 84 2 70 L5 22Z"
+  fill="${color}" stroke="#222" stroke-width="2"/>
+
+  <path d="M10 22 Q25 14 40 22
+  L41 42 L9 42Z"
+  fill="#a8d1df" stroke="#333" stroke-width="2"/>
+
+  <path d="M8 51 L42 51 L40 69 L10 69Z"
+  fill="#303b44"/>
+
+  <rect x="4" y="8" width="6" height="9"
+  rx="2" fill="#fff3b0"/>
+  <rect x="40" y="8" width="6" height="9"
+  rx="2" fill="#fff3b0"/>
+  <rect x="4" y="72" width="6" height="9"
+  rx="2" fill="#ff2222"/>
+  <rect x="40" y="72" width="6" height="9"
+  rx="2" fill="#ff2222"/>
+ </svg>`;
+
+ return el;
+}
+
+// A route = polyline plus cumulative length in metres, so cars move at a
+// constant real speed no matter how long each road segment is.
+function makeRoute(pts){
+ const cum=[0];
+ for(let i=1;i<pts.length;i++){
+  const dx=(pts[i][0]-pts[i-1][0])*MX;
+  const dy=(pts[i][1]-pts[i-1][1])*MY;
+  cum.push(cum[i-1]+Math.hypot(dx,dy));
+ }
+ return{pts,cum,len:cum[cum.length-1]};
+}
+
+function roadPosition(route,dist){
+ const cum=route.cum;
+ let i=0;
+ while(i<cum.length-2&&cum[i+1]<dist)i++;
+ const a=route.pts[i],b=route.pts[i+1];
+ const segLen=cum[i+1]-cum[i]||1;
+ const f=Math.min(1,Math.max(0,(dist-cum[i])/segLen));
+
+ return{
+  lng:a[0]+(b[0]-a[0])*f,
+  lat:a[1]+(b[1]-a[1])*f,
+  angle:Math.atan2((b[0]-a[0])*MX,(b[1]-a[1])*MY)
+ };
+}
+
+function startTrafficOnce(){
+ if(trafficStarted)return;
+ trafficStarted=true;
+ createRealTraffic();
+}
+
+function createRealTraffic(){
+ // Pick roads close to where the player is
+ const near=roadRoutes
+  .filter(r=>r.len>150)
+  .map(r=>{
+   const [x,y]=toXY(r.pts[0][0],r.pts[0][1]);
+   return{r,d:Math.hypot(x-px,y-py)};
+  })
+  .filter(o=>o.d<1500)
+  .sort((a,b)=>a.d-b.d)
+  .slice(0,25);
+
+ near.forEach((o,index)=>{
+  const route=o.r;
+  const count=1+(index%2);
+
+  for(let i=0;i<count;i++){
+   const marker=new maplibregl.Marker({
+    element:makeTrafficCar(
+     trafficColors[(index+i)%trafficColors.length]
+    ),
+    anchor:'center',
+    rotationAlignment:'map'
+   })
+   .setLngLat(route.pts[0])
+   .addTo(map);
+
+   trafficCars.push({
+    marker,
+    route,
+    dist:route.len*(i+.5)/count,
+    direction:(index+i)%2===0?1:-1,
+    speed:8+Math.random()*6 // metres per second
+   });
+  }
+ });
+
+ requestAnimationFrame(moveRealTraffic);
+}
+
+let lastTrafficFrame=0;
+
+function moveRealTraffic(time){
+ const dt=Math.min((time-lastTrafficFrame)/1000||0,.1);
+ lastTrafficFrame=time;
+
+ if(!paused){
+  trafficCars.forEach(car=>{
+   car.dist+=car.speed*dt*car.direction;
+
+   if(car.dist>=car.route.len)car.dist=0;
+   if(car.dist<=0)car.dist=car.route.len;
+
+   const p=roadPosition(car.route,car.dist);
+   const ang=p.angle+(car.direction===-1?Math.PI:0);
+
+   // 2 m to the left of the direction of travel: traffic keeps left
+   const lx=-Math.cos(ang)*2,ly=Math.sin(ang)*2;
+
+   car.marker
+    .setLngLat([p.lng+lx/MX,p.lat+ly/MY])
+    .setRotation(ang*180/Math.PI);
+  });
+ }
+
+ requestAnimationFrame(moveRealTraffic);
+}
+
+// ===================================
+// 8. ENGINE + ROAD PHYSICS
+// ===================================
+
+const WHEELBASE=2.7;
+
+function constrainToRoad(dt){
+ const hit=nearestRoad(px,py,hdg,1);
+
+ if(!hit){
+  curSeg=null;
+  // Tile loaded and no road anywhere near = we left the map's roads: bounce back
+  if(tileLoaded(px,py)){
+   px=lastGood.x;
+   py=lastGood.y;
+   speed*=.3;
+  }
+  return;
+ }
+
+ const s=hit.seg;
+ curSeg=s;
+
+ // Road edge: slide along it instead of driving into buildings or the sea
+ if(hit.d>s.hw){
+  const k=s.hw/hit.d;
+  px=hit.px+(px-hit.px)*k;
+  py=hit.py+(py-hit.py)*k;
+  speed=Math.max(0,speed-70*dt);
+ }
+
+ lastGood={x:px,y:py};
+
+ if(speed>6){
+  // Road direction, pointing the way the car is travelling
+  let ux=s.dx/s.len,uy=s.dy/s.len;
+  const fx=Math.sin(hdg),fy=Math.cos(hdg);
+  if(ux*fx+uy*fy<0){ux=-ux;uy=-uy;}
+
+  const diff=wrapPI(Math.atan2(ux,uy)-hdg);
+
+  if(Math.abs(diff)<.6){
+   // Lane assist: align gently with the road when the player is not steering
+   if(steering===0)hdg+=diff*Math.min(1,2*dt);
+
+   // Keep in the left lane on two-way roads
+   if(steering===0&&!s.oneway){
+    const lx=-uy,ly=ux;
+    const lateral=(px-hit.px)*lx+(py-hit.py)*ly;
+    const err=lateral-2;
+    if(Math.abs(err)<5){
+     const k=Math.min(1,dt*.6);
+     px-=lx*err*k;
+     py-=ly*err*k;
+    }
+   }
+  }
+
+  // Scraping the edge also turns the car along the road
+  if(hit.d>=s.hw-.05)hdg+=diff*Math.min(1,4*dt);
+ }
+}
+
+function physics(dt){
+ const here=tileLoaded(px,py);
+
+ // Top speed: related to the current road's limit, slow while roads load
+ let cap=120;
+ if(!here)cap=25;
+ else if(curSeg)cap=Math.max(50,curSeg.limit*1.5);
+
+ if(accelerating){
+  speed+=(speed<60?38:22)*dt;
+ }else{
+  speed=Math.max(0,speed-8*dt);
+ }
+ if(braking)speed=Math.max(0,speed-80*dt);
+ if(speed>cap)speed=Math.max(cap,speed-30*dt);
+
+ // Smooth steering; less steering angle at high speed
+ steerAng+=(steering-steerAng)*Math.min(1,dt*6);
+
+ const v=speed/3.6;
+ if(v>.3){
+  const maxSteer=.5/(1+speed/20);
+  hdg=wrapPI(hdg+v/WHEELBASE*Math.tan(steerAng*maxSteer)*dt);
+
+  px+=Math.sin(hdg)*v*dt;
+  py+=Math.cos(hdg)*v*dt;
+
+  constrainToRoad(dt);
+ }
+
+ // After a teleport, snap the car onto the nearest road once roads are loaded
+ if(snapPending&&tileLoaded(px,py)){
+  const hit=nearestRoad(px,py,hdg,4);
+  if(hit){
+   px=hit.px;
+   py=hit.py;
+   hdg=Math.atan2(hit.seg.dx,hit.seg.dy);
+   curSeg=hit.seg;
+   lastGood={x:px,y:py};
+  }
+  snapPending=false;
+ }
+}
+
+let hudTimer=0;
+let appliedX=NaN,appliedY=NaN,appliedH=NaN;
+
+function drive(time){
+ const dt=Math.min((time-lastTime)/1000||0,.05);
+ lastTime=time;
+
+ if(!paused)physics(dt);
+
+ const moved=px!==appliedX||py!==appliedY||hdg!==appliedH;
+ if(!paused&&moved){
+  appliedX=px;appliedY=py;appliedH=hdg;
+  map.jumpTo({
+   center:toLL(px,py),
+   bearing:hdg*180/Math.PI,
+   pitch:firstPerson?57:63
+  });
+ }
+
+ // HUD
+ const kmh=Math.round(speed);
+ const limit=curSeg?curSeg.limit:null;
+ document.getElementById('speed').textContent=kmh;
+ document.getElementById('speedBox').classList.toggle('over',limit!==null&&kmh>limit+5);
+ document.getElementById('dashSpeed').textContent=kmh+' KM/H';
+ document.getElementById('limit').textContent=limit!==null?limit:'--';
+
+ hudTimer+=dt;
+ if(hudTimer>.5){
+  hudTimer=0;
+  document.getElementById('street').textContent=
+   (curSeg&&curSeg.name)||'SOUTH AFRICA';
+
+  let bestName='CAPE TOWN',bestD=3000;
+  const [lng,lat]=toLL(px,py);
+  PLACES.forEach(p=>{
+   const d=Math.hypot((p.lng-lng)*MX,(p.lat-lat)*MY);
+   if(d<bestD){bestD=d;bestName=p.name.toUpperCase();}
+  });
+  document.getElementById('place').textContent=bestName;
+ }
+
+ // The map turns with the car, so the car always points up the screen.
+ // Only a small body lean shows the steering.
+ if(carBodyGroup){
+  carBodyGroup.rotation.y=-steerAng*.3;
+  carBodyGroup.rotation.z=steerAng*.025*Math.min(1,speed/60);
+ }
+ document.getElementById('steerWheel').style.transform=
+  'translateX(-50%) rotate('+(steerAng*70)+'deg)';
+
+ spinningWheels.forEach(w=>{
+  w.rotation.x+=speed*dt*.6;
+ });
+
+ requestAnimationFrame(drive);
+}
+
+requestAnimationFrame(drive);
+
+map.on('load',()=>{
+ ensureTiles();
+ setInterval(ensureTiles,1000);
+});
+</script>
+</body>
+</html>

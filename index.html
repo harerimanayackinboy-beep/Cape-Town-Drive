@@ -10,55 +10,92 @@
 
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:white;font-family:Arial;touch-action:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:white;font-family:Arial,Helvetica,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
 #map{position:absolute;inset:0}
-.top{position:absolute;top:12px;left:12px;right:12px;z-index:10;display:flex;justify-content:space-between;align-items:center}
-.brand,.camera,.speed,.location,.limit{background:#101820ed;border:1px solid #ffffff40;border-radius:12px;padding:11px}
-.brand{font-size:12px;font-weight:900;letter-spacing:1px}
-.brand small{display:block;color:#aabac5;font-size:9px;margin-top:4px}
-.camera{color:white;font-weight:bold;font-size:11px}
-.btns{display:flex;gap:6px}
-.hud{position:absolute;top:78px;left:12px;z-index:10;display:flex;gap:8px;align-items:stretch}
-.speed strong{font-size:26px}
-.speed span{font-size:10px}
+button{cursor:pointer;touch-action:none;font-family:inherit}
+
+/* ---------- HUD ---------- */
+.card{background:#0d1620dd;border:1px solid #ffffff30;border-radius:14px;box-shadow:0 4px 14px #0006}
+.top{position:absolute;top:12px;left:12px;right:12px;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}
+.hud{display:flex;gap:8px;align-items:stretch}
+.speed{padding:6px 14px 6px;text-align:center;min-width:78px}
+.speed strong{display:block;font-size:34px;line-height:1;font-weight:900}
+.speed span{font-size:10px;color:#aab9c4;letter-spacing:1px}
 .speed.over strong{color:#ff5a5a}
-.location b{font-size:11px;display:block}
-.location small{display:block;margin-top:4px;font-size:9px;color:#bdcbd4;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.limit{display:flex;align-items:center;justify-content:center;padding:6px}
-.limit i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;border:4px solid #d62828;color:#111;font-style:normal;font-weight:900;font-size:14px}
-.side{position:absolute;top:78px;right:12px;z-index:10;display:flex;flex-direction:column;gap:8px}
-.side button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff40;background:#101820ed;color:white;font-size:20px}
-.places{position:absolute;top:78px;right:64px;z-index:20;background:#101820f5;border:1px solid #ffffff40;border-radius:12px;padding:8px;display:none;max-height:60%;overflow:auto}
+.location{padding:8px 12px;display:flex;align-items:center;gap:8px;max-width:190px}
+.location i{font-style:normal;font-size:22px}
+.location b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.location small{display:block;margin-top:3px;font-size:10px;color:#bdcbd4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.limit{display:grid;place-items:center;padding:6px}
+.limit i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;border:5px solid #d62828;color:#111;font-style:normal;font-weight:900;font-size:14px}
+.btns{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.sq{width:46px;height:46px;border-radius:12px;color:white;font-size:20px;font-weight:bold;display:grid;place-items:center}
+.cam{width:auto;padding:0 12px;font-size:11px}
+.row2{position:absolute;top:104px;left:12px;right:12px;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.row2>*{pointer-events:auto}
+.nav{padding:7px 12px;display:none;align-items:center;gap:10px}
+.nav.show{display:flex}
+.nav b{font-size:20px;display:inline-block;transition:transform .15s}
+.nav span{font-size:18px;font-weight:900}
+.nav small{display:block;font-size:10px;color:#bdcbd4;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sign{display:none;background:#0f6b3a;border:3px solid #fff;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:bold;line-height:1.55;box-shadow:0 4px 14px #0007}
+.sign.show{display:block}
+.sign div{display:flex;justify-content:space-between;gap:14px;white-space:nowrap}
+.places{position:absolute;top:60px;right:70px;z-index:20;padding:6px;display:none;max-height:62%;overflow:auto}
 .places.open{display:block}
-.places button{display:block;width:100%;text-align:left;color:white;background:none;border:0;border-bottom:1px solid #ffffff22;padding:11px 14px;font-size:13px}
-.places button:last-child{border-bottom:0}
-.car{position:absolute;z-index:5;top:53%;left:50%;width:220px;height:220px;transform:translate(-50%,-50%);pointer-events:none}
+.places .p{display:flex;align-items:center;border-bottom:1px solid #ffffff1f}
+.places .p:last-child{border-bottom:0}
+.places .p button{color:white;background:none;border:0;font-size:13px}
+.places .p .go{flex:1;text-align:left;padding:11px 12px}
+.places .p .nv{padding:11px 12px;font-size:16px}
+.toast{position:absolute;bottom:135px;left:50%;transform:translateX(-50%);z-index:12;padding:7px 14px;border-radius:20px;font-size:11px;display:none;white-space:nowrap;background:#0d1620ee;border:1px solid #ffffff30}
+.toast.show{display:block}
+
+/* ---------- 3D car overlay ---------- */
+.car{position:absolute;z-index:5;top:55%;left:50%;width:270px;height:270px;transform:translate(-50%,-50%);pointer-events:none}
 .car canvas{width:100%;height:100%;display:block}
-.controls{position:absolute;bottom:25px;left:12px;right:12px;z-index:15;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-button{cursor:pointer;touch-action:none}
-.steer,.pedal{pointer-events:auto;color:white;border:1px solid #ffffff55;border-radius:15px;background:#17232dee;font-weight:bold}
-.steer{width:58px;height:58px;font-size:23px}
-.pedals{display:flex;gap:9px}
-.pedal{width:72px;height:65px;font-size:11px}
-.gas{background:#167d48}
-.brake{background:#a52b2b}
-.cockpit{position:absolute;z-index:8;bottom:0;left:0;width:100%;height:39%;background:linear-gradient(transparent,#101820 35%,#080b10);pointer-events:none}
-.cockpit.hidden{display:none}
-.dashboard{position:absolute;bottom:0;width:100%;height:75px;background:linear-gradient(#303b44,#080b10);border-top:5px solid #53616b;display:flex;align-items:center;justify-content:space-around;font-size:12px;font-weight:bold}
-.wheel{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);font-size:65px;color:#222c35}
-.loading{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#101820;font-weight:bold}
+
+/* ---------- controls ---------- */
+.controls{position:absolute;bottom:22px;left:14px;right:14px;z-index:15;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.steers{display:flex;gap:12px}
+.steer,.pedal{pointer-events:auto;color:white;font-weight:900;box-shadow:0 5px 14px #0009}
+.steer{width:68px;height:68px;border-radius:50%;border:2px solid #ffffff66;background:#0d1620dd;font-size:26px}
+.pedals{display:flex;gap:12px}
+.pedal{width:82px;height:82px;border-radius:18px;border:2px solid #ffffffaa;font-size:15px;letter-spacing:1px}
+.gas{background:linear-gradient(#34b36a,#12803f)}
+.brake{background:linear-gradient(#e04545,#a02020)}
+.steer:active,.pedal:active{transform:scale(.94);filter:brightness(1.2)}
+
+/* ---------- first-person interior ---------- */
+#interior{position:absolute;inset:0;z-index:8;pointer-events:none}
+#interior.hidden{display:none}
+.headliner{position:absolute;top:0;left:0;right:0;height:9%;background:linear-gradient(#070a0d,#070a0dcc 60%,transparent)}
+.pillar{position:absolute;top:0;bottom:28%;width:15%;background:#0a0e12}
+.pillar.l{left:0;clip-path:polygon(0 0,100% 0,30% 100%,0 100%)}
+.pillar.r{right:0;clip-path:polygon(0 0,100% 0,100% 100%,70% 100%)}
+.dash{position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(#2e3941,#0b0f13);border-top:3px solid #51606b;border-radius:50% 50% 0 0/12% 12% 0 0}
+.gauge{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:104px;height:104px;border-radius:50%;background:radial-gradient(#0b1b2b 55%,#14344f);border:4px solid #3f6f93;display:grid;place-items:center;text-align:center}
+.gauge b{font-size:34px;line-height:1}
+.gauge small{display:block;font-size:10px;color:#8fb6d6;letter-spacing:1px}
+#steerWheel{position:absolute;left:50%;bottom:-95px;width:290px;height:290px;margin-left:-145px}
+
+/* ---------- misc ---------- */
+.loading{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:linear-gradient(#0b2a45,#101820);text-align:center}
 .loading.hidden{display:none}
+.loading h1{margin:0;font-size:34px;font-style:italic;font-weight:900;letter-spacing:1px;text-shadow:0 3px 0 #0008}
+.loading h1 em{display:block;color:#ffc61a;font-size:40px}
+.loading p{margin:14px 0 0;color:#cfe3f1;letter-spacing:3px;font-size:12px}
+.loading small{display:block;margin-top:28px;color:#8fb6d6;font-size:11px}
 .note{position:absolute;bottom:3px;left:5px;z-index:4;font-size:8px;color:#eee;background:#101820aa;padding:4px}
 .traffic-car{width:22px;height:40px;filter:drop-shadow(0 3px 3px #0009)}
 .traffic-car svg{width:100%;height:100%}
-.toast{position:absolute;top:140px;left:50%;transform:translateX(-50%);z-index:12;background:#101820ee;border:1px solid #ffffff40;border-radius:20px;padding:7px 14px;font-size:11px;display:none;white-space:nowrap}
-.toast.show{display:block}
+.cable{font-size:26px;filter:drop-shadow(0 3px 3px #0008)}
 .pausebox{position:absolute;inset:0;z-index:25;display:none;place-items:center;background:#000a;font-weight:900;font-size:26px;letter-spacing:3px}
 .pausebox.show{display:grid}
-#nightTint{position:absolute;inset:0;z-index:3;background:rgba(8,18,60,.38);mix-blend-mode:multiply;display:none;pointer-events:none}
-#beam{position:absolute;z-index:4;left:50%;top:14%;width:230px;height:42%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 100%,#fff4c488,transparent 70%);display:none;pointer-events:none}
-body.night #nightTint,body.night #beam{display:block}
-body.night #map canvas.maplibregl-canvas{filter:brightness(.5) saturate(.8)}
+#nightTint{position:absolute;inset:0;z-index:3;background:rgba(8,18,60,.34);mix-blend-mode:multiply;display:none;pointer-events:none}
+#beam{position:absolute;z-index:4;left:50%;top:20%;width:260px;height:36%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 100%,#fff4c466,transparent 70%);display:none;pointer-events:none}
+body.night #nightTint,body.night:not(.fp) #beam{display:block}
 @media(min-width:700px){.controls{max-width:650px;left:50%;right:auto;width:calc(100% - 30px);transform:translateX(-50%)}}
 </style>
 </head>
@@ -69,58 +106,77 @@ body.night #map canvas.maplibregl-canvas{filter:brightness(.5) saturate(.8)}
 <div id="beam"></div>
 
 <header class="top">
- <div class="brand">🇿🇦 CAPE TOWN DRIVE 3D
-  <small>EXPLORE. DRIVE. ENJOY.</small>
+ <div class="hud">
+  <div class="speed card" id="speedBox"><strong id="speed">0</strong><span>KM/H</span></div>
+  <div class="location card"><i>📍</i><div><b id="place">Cape Town</b><small id="street">South Africa</small></div></div>
+  <div class="limit card"><i id="limit">--</i></div>
  </div>
  <div class="btns">
-  <button class="camera" id="camera">CAMERA: 3RD</button>
-  <button class="camera" id="pause">⏸</button>
+  <button class="sq card" id="pause" aria-label="Pause">⏸</button>
+  <button class="sq card cam" id="camera">3RD</button>
+  <button class="sq card" id="placesBtn" aria-label="Places">🗺️</button>
+  <button class="sq card" id="nightBtn" aria-label="Day or night">🌙</button>
+  <button class="sq card cam" id="qualityBtn">HQ</button>
  </div>
 </header>
 
-<div class="hud">
- <div class="speed" id="speedBox"><strong id="speed">0</strong> <span>KM/H</span></div>
- <div class="location"><b id="place">CAPE TOWN</b><small id="street">SOUTH AFRICA</small></div>
- <div class="limit"><i id="limit">--</i></div>
+<div class="row2">
+ <div class="nav card" id="nav"><b id="navArrow">⬆</b><div><span id="navDist">0 km</span><small id="navName"></small></div></div>
+ <div class="sign" id="sign"></div>
 </div>
 
-<div class="side">
- <button id="placesBtn" aria-label="Places">📍</button>
- <button id="nightBtn" aria-label="Day or night">🌙</button>
-</div>
-<div class="places" id="places"></div>
+<div class="places card" id="places"></div>
 <div class="toast" id="toast"></div>
 
 <div class="car" id="car"></div>
 
-<div class="cockpit hidden" id="cockpit">
- <div class="wheel" id="steerWheel">◉</div>
- <div class="dashboard">
-  <span id="dashSpeed">0 KM/H</span>
-  <span>● ENGINE ON</span>
- </div>
+<div id="interior" class="hidden">
+ <div class="headliner"></div>
+ <div class="pillar l"></div><div class="pillar r"></div>
+ <div class="dash"></div>
+ <div class="gauge"><div><b id="dashSpeed">0</b><small>KM/H</small></div></div>
+ <svg id="steerWheel" viewBox="0 0 200 200">
+  <circle cx="100" cy="100" r="86" fill="none" stroke="#161d23" stroke-width="17"/>
+  <circle cx="100" cy="100" r="77" fill="none" stroke="#33414c" stroke-width="2"/>
+  <path d="M100 100 L22 120 M100 100 L178 120 M100 100 L100 178" stroke="#161d23" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="100" cy="100" r="17" fill="#0d1318" stroke="#33414c" stroke-width="2"/>
+ </svg>
 </div>
 
 <div class="controls">
- <button class="steer" id="left">◀</button>
- <button class="steer" id="right">▶</button>
+ <div class="steers">
+  <button class="steer" id="left">◀</button>
+  <button class="steer" id="right">▶</button>
+ </div>
  <div class="pedals">
   <button class="pedal brake" id="brake">BRAKE</button>
-  <button class="pedal gas" id="gas">ACCEL</button>
+  <button class="pedal gas" id="gas">GAS</button>
  </div>
 </div>
 
 <div class="pausebox" id="pauseBox">PAUSED</div>
-<div class="note">Map data © OpenStreetMap contributors</div>
-<div class="loading" id="loading">LOADING CAPE TOWN...</div>
+<div class="note">Map data © OpenStreetMap contributors · Terrain: Mapzen / AWS</div>
+<div class="loading" id="loading">
+ <div>
+  <h1>CAPE TOWN<em>DRIVE 3D</em></h1>
+  <p>EXPLORE • DRIVE • ENJOY</p>
+  <small>Loading Cape Town...</small>
+ </div>
+</div>
 
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 
 <script>
 // ===================================
-// 0. HELPERS (local metre projection)
+// 0. SETTINGS + HELPERS
 // ===================================
+
+let paused=false;
+const ZOOM=21.5;      // very close chase camera: the car is ~2 m wide on screen
+const PITCH_3RD=78;   // low chase view so sky and Table Mountain appear
+const PITCH_1ST=85;   // eye height inside the car
+const FOV=60;
 
 const LAT0=-33.93;
 const MX=111320*Math.cos(LAT0*Math.PI/180); // metres per degree longitude
@@ -132,12 +188,17 @@ const wrapPI=a=>{
  while(a<-Math.PI)a+=2*Math.PI;
  return a;
 };
+const $=id=>document.getElementById(id);
 
 function toast(text){
- const t=document.getElementById('toast');
+ const t=$('toast');
  if(!text){t.classList.remove('show');return;}
  t.textContent=text;
  t.classList.add('show');
+}
+
+function fmtDist(m){
+ return m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0)+' km';
 }
 
 // ===================================
@@ -149,21 +210,22 @@ let spinningWheels=[];
 let firstPerson=false;
 
 function build3DCar(){
- const host=document.getElementById('car');
+ const host=$('car');
 
  carScene=new THREE.Scene();
 
+ // Seen from behind and slightly above, like the map camera
  carCamera=new THREE.PerspectiveCamera(34,1,.1,100);
- carCamera.position.set(4.2,4,6.8);
- carCamera.lookAt(0,.65,0);
+ carCamera.position.set(1.1,2.7,7.7);
+ carCamera.lookAt(0,.72,0);
 
  carRenderer=new THREE.WebGLRenderer({
   alpha:true,
   antialias:true
  });
 
- carRenderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
- carRenderer.setSize(220,220);
+ carRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ carRenderer.setSize(270,270);
  carRenderer.setClearColor(0x000000,0);
  host.appendChild(carRenderer.domElement);
 
@@ -179,7 +241,7 @@ function build3DCar(){
  shadowCanvas.width=shadowCanvas.height=64;
  const sctx=shadowCanvas.getContext('2d');
  const grad=sctx.createRadialGradient(32,32,4,32,32,32);
- grad.addColorStop(0,'rgba(0,0,0,.65)');
+ grad.addColorStop(0,'rgba(0,0,0,.7)');
  grad.addColorStop(1,'rgba(0,0,0,0)');
  sctx.fillStyle=grad;
  sctx.fillRect(0,0,64,64);
@@ -272,12 +334,28 @@ function build3DCar(){
   const tail=new THREE.Mesh(
    new THREE.BoxGeometry(.3,.13,.08),
    new THREE.MeshStandardMaterial({
-    color:0xff2020,emissive:0x990000
+    color:0xff2020,emissive:0xcc0000,emissiveIntensity:1.2
    })
   );
   tail.position.set(x,.76,1.65);
   carBodyGroup.add(tail);
  }
+
+ // Number plate "CPT 001" on the back
+ const plateCanvas=document.createElement('canvas');
+ plateCanvas.width=128;plateCanvas.height=32;
+ const pctx=plateCanvas.getContext('2d');
+ pctx.fillStyle='#f4f4f0';pctx.fillRect(0,0,128,32);
+ pctx.strokeStyle='#222';pctx.lineWidth=3;pctx.strokeRect(1,1,126,30);
+ pctx.fillStyle='#111';pctx.font='bold 22px Arial';
+ pctx.textAlign='center';pctx.textBaseline='middle';
+ pctx.fillText('CPT 001',64,17);
+ const plate=new THREE.Mesh(
+  new THREE.PlaneGeometry(.52,.13),
+  new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(plateCanvas)})
+ );
+ plate.position.set(0,.55,1.67);
+ carBodyGroup.add(plate);
 
  // Four wheels
  for(const x of [-.88,.88]){
@@ -310,7 +388,7 @@ function build3DCar(){
 }
 
 function render3DCar(){
- if(carRenderer&&!firstPerson){
+ if(carRenderer&&!firstPerson&&!paused){
   carRenderer.render(carScene,carCamera);
  }
  requestAnimationFrame(render3DCar);
@@ -324,18 +402,106 @@ try{
 }
 
 // ===================================
-// 2. CAPE TOWN MAP
+// 2. MAP LAYER DEFINITIONS (pure data)
+// ===================================
+// Zoom-aware width in METRES: 512px tiles, ~0.829 cos(lat) at Cape Town.
+// px = metres * 2^zoom / 64884, so values below are exact at zoom 14 and 22
+// and exponential interpolation (base 2) keeps every zoom in between exact.
+const mw=expr=>[
+ 'interpolate',['exponential',2],['zoom'],
+ 14,['*',expr,16384/64884],
+ 22,['*',expr,4194304/64884]
+];
+
+const EXTR_COLOR_DAY=[
+ 'interpolate',['linear'],['coalesce',['to-number',['get','render_height']],8],
+ 0,'#ece7dc',25,'#d6dde2',90,'#aebfcc'
+];
+const EXTR_COLOR_NIGHT=[
+ 'interpolate',['linear'],['coalesce',['to-number',['get','render_height']],8],
+ 0,'#59616a',25,'#4a5762',90,'#3d4c5a'
+];
+
+function cpLayers(){
+ return [
+  // sidewalk, asphalt, markings
+  {id:'cp-pave',type:'line',source:'cp-roads',
+   layout:{'line-cap':'butt','line-join':'round'},
+   paint:{'line-color':'#cdc8bd','line-width':mw(['+',['get','w'],5])}},
+  {id:'cp-asphalt',type:'line',source:'cp-roads',
+   layout:{'line-cap':'butt','line-join':'round'},
+   paint:{'line-color':'#3a3f45','line-width':mw(['get','w'])}},
+  {id:'cp-edge-l',type:'line',source:'cp-roads',
+   filter:['>=',['get','w'],9],
+   paint:{'line-color':'#f1f1ec','line-width':mw(.18),
+    'line-offset':mw(['-',.5,['/',['get','w'],2]])}},
+  {id:'cp-edge-r',type:'line',source:'cp-roads',
+   filter:['>=',['get','w'],9],
+   paint:{'line-color':'#f1f1ec','line-width':mw(.18),
+    'line-offset':mw(['-',['/',['get','w'],2],.5])}},
+  {id:'cp-center',type:'line',source:'cp-roads',
+   filter:['all',['==',['get','ow'],0],['>=',['get','w'],8]],
+   paint:{'line-color':'#f6f6f2','line-width':mw(.2),'line-dasharray':[15,20]}}
+ ];
+}
+
+function cpPropLayers(){
+ return [
+  {id:'cp-trunks',type:'fill-extrusion',source:'cp-trunks',minzoom:16,
+   paint:{'fill-extrusion-color':'#6b4a2b','fill-extrusion-height':['get','h'],
+    'fill-extrusion-base':0,'fill-extrusion-opacity':1}},
+  {id:'cp-canopy',type:'fill-extrusion',source:'cp-canopy',minzoom:16,
+   paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','h'],
+    'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':1}},
+  {id:'cp-lamps',type:'fill-extrusion',source:'cp-lamps',minzoom:16,
+   paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','h'],
+    'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':1}},
+  {id:'cp-glow',type:'circle',source:'cp-glow',minzoom:16,
+   paint:{'circle-color':'#ffcf70','circle-opacity':0,'circle-blur':.9,
+    'circle-pitch-alignment':'map','circle-pitch-scale':'map',
+    'circle-radius':[
+     'interpolate',['exponential',2],['zoom'],
+     14,9*16384/64884,22,9*4194304/64884
+    ]}}
+ ];
+}
+
+function cpLandLayers(){
+ return [
+  {id:'cp-land',type:'fill-extrusion',source:'cp-land',
+   paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','h'],
+    'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':1}},
+  {id:'cp-labels',type:'symbol',source:'cp-labels',
+   layout:{
+    'text-field':['get','n'],
+    'text-font':['Noto Sans Bold'],
+    'text-size':['interpolate',['linear'],['zoom'],14,12,22,18],
+    'text-allow-overlap':true,'text-ignore-placement':true,
+    'text-anchor':'bottom'
+   },
+   paint:{'text-color':'#ffffff','text-halo-color':'#0d1620','text-halo-width':2}}
+ ];
+}
+
+// ===================================
+// 3. CAPE TOWN MAP, TERRAIN AND SKY
 // ===================================
 
 const map=new maplibregl.Map({
  container:'map',
  style:'https://tiles.openfreemap.org/styles/liberty',
  center:[18.4241,-33.9249],
- zoom:15.2,
- pitch:63,
+ zoom:ZOOM,
+ pitch:PITCH_3RD,
+ maxPitch:85,
+ maxZoom:22,
  bearing:0,
- antialias:true
+ antialias:true,
+ fadeDuration:0,
+ pixelRatio:Math.min(window.devicePixelRatio||1,2)
 });
+
+try{map.setVerticalFieldOfView(FOV);}catch(e){}
 
 map.addControl(
  new maplibregl.NavigationControl({
@@ -345,23 +511,76 @@ map.addControl(
  'bottom-right'
 );
 
-let buildingLayerReady=false;
+let extrusionIds=[];
+let lowQuality=false;
+try{
+ lowQuality=(navigator.deviceMemory&&navigator.deviceMemory<=3)||
+  localStorage.getItem('ctd-quality')==='low';
+}catch(e){}
+let sceneReady=false;
+
+const SKY_DAY={
+ 'sky-color':'#3d9be0','horizon-color':'#cfe9f8','fog-color':'#dcecf5',
+ 'sky-horizon-blend':.55,'horizon-fog-blend':.7,'fog-ground-blend':.15
+};
+const SKY_NIGHT={
+ 'sky-color':'#070d24','horizon-color':'#27345f','fog-color':'#1a2447',
+ 'sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.2
+};
+
+function safe(label,fn){
+ try{fn();}catch(e){console.warn('Map step skipped:',label,e);}
+}
 
 map.on('load',()=>{
- // Put the car a little lower than the true map centre so it sits on the road
- map.setPadding({top:Math.round(innerHeight*.06),left:0,right:0,bottom:0});
+ const style=map.getStyle();
+ const layers=style.layers;
+ const firstLine=layers.find(l=>l.type==='line');
+ const firstSymbol=layers.find(l=>l.type==='symbol');
 
- const sources=map.getStyle().sources;
- const source=sources.openmaptiles
-  ?'openmaptiles'
-  :Object.keys(sources).find(k=>sources[k].type==='vector');
+ // Padding keeps the car on the road while the camera looks ahead
+ safe('padding',()=>map.setPadding({top:Math.round(innerHeight*.06),left:0,right:0,bottom:0}));
 
- if(source){
-  try{
-   const firstSymbol=map.getStyle().layers.find(
-    layer=>layer.type==='symbol'
-   );
+ // --- Terrain: Table Mountain, Lion's Head, Signal Hill, Devil's Peak ---
+ safe('terrain',()=>{
+  map.addSource('dem',{
+   type:'raster-dem',
+   tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+   encoding:'terrarium',
+   tileSize:256,
+   maxzoom:15,
+   attribution:'Terrain: Mapzen, AWS Open Data'
+  });
+  map.addLayer({
+   id:'cp-hills',type:'hillshade',source:'dem',
+   paint:{
+    'hillshade-exaggeration':.6,
+    'hillshade-shadow-color':'#33432f',
+    'hillshade-highlight-color':'#ffffff',
+    'hillshade-accent-color':'#566b45'
+   }
+  },firstLine?firstLine.id:undefined);
+  if(!lowQuality)map.setTerrain({source:'dem',exaggeration:1.25});
+ });
 
+ // --- Sky and distance haze ---
+ safe('sky',()=>map.setSky(SKY_DAY));
+
+ // --- Water and land colours closer to the concept art ---
+ safe('water',()=>{
+  layers.filter(l=>l.type==='fill'&&/^water/.test(l.id)).forEach(l=>{
+   map.setPaintProperty(l.id,'fill-color','#2b9fd8');
+  });
+ });
+
+ // --- Buildings: restyle Liberty's 3D layer, or add our own ---
+ safe('buildings',()=>{
+  extrusionIds=layers.filter(l=>l.type==='fill-extrusion').map(l=>l.id);
+  if(!extrusionIds.length){
+   const sources=style.sources;
+   const source=sources.openmaptiles
+    ?'openmaptiles'
+    :Object.keys(sources).find(k=>sources[k].type==='vector');
    map.addLayer({
     id:'cape-town-buildings-3d',
     source:source,
@@ -369,27 +588,148 @@ map.on('load',()=>{
     type:'fill-extrusion',
     minzoom:14,
     paint:{
-     'fill-extrusion-color':'#8799a3',
-     'fill-extrusion-height':[
-      'coalesce',['to-number',['get','render_height']],8
-     ],
-     'fill-extrusion-base':[
-      'coalesce',['to-number',['get','render_min_height']],0
-     ],
-     'fill-extrusion-opacity':.9
+     'fill-extrusion-height':['coalesce',['to-number',['get','render_height']],8],
+     'fill-extrusion-base':['coalesce',['to-number',['get','render_min_height']],0]
     }
-   },firstSymbol?.id);
-   buildingLayerReady=true;
-  }catch(e){
-   console.log('3D buildings unavailable',e);
+   },firstSymbol?firstSymbol.id:undefined);
+   extrusionIds=['cape-town-buildings-3d'];
   }
- }
+  extrusionIds.forEach(id=>{
+   map.setPaintProperty(id,'fill-extrusion-color',EXTR_COLOR_DAY);
+   map.setPaintProperty(id,'fill-extrusion-opacity',.96);
+  });
+ });
 
- document.getElementById('loading').classList.add('hidden');
+ // --- Our own roads: asphalt, sidewalks, lane markings (filled by loadTiles) ---
+ const anchor=extrusionIds[0]||(firstSymbol&&firstSymbol.id);
+ safe('roads',()=>{
+  map.addSource('cp-roads',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  cpLayers().forEach(l=>map.addLayer(l,anchor));
+ });
+
+ // --- Trees, palms, streetlights ---
+ safe('props',()=>{
+  ['cp-trunks','cp-canopy','cp-lamps','cp-glow'].forEach(id=>{
+   map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  });
+  cpPropLayers().forEach(l=>map.addLayer(l));
+  if(lowQuality)setPropsVisible(false);
+ });
+
+ // --- Landmarks ---
+ safe('landmarks',addLandmarks);
+
+ sceneReady=true;
+ applyQualityButton();
+ $('loading').classList.add('hidden');
 });
 
+function setPropsVisible(on){
+ ['cp-trunks','cp-canopy','cp-lamps','cp-glow'].forEach(id=>{
+  safe('vis '+id,()=>map.setLayoutProperty(id,'visibility',on?'visible':'none'));
+ });
+}
+
+function applyQualityButton(){
+ $('qualityBtn').textContent=lowQuality?'LOW':'HQ';
+}
+
+$('qualityBtn').onclick=()=>{
+ lowQuality=!lowQuality;
+ try{localStorage.setItem('ctd-quality',lowQuality?'low':'high');}catch(e){}
+ safe('quality',()=>{
+  if(lowQuality)map.setTerrain(null);
+  else map.setTerrain({source:'dem',exaggeration:1.25});
+  setPropsVisible(!lowQuality);
+ });
+ sceneDirty=true;
+ applyQualityButton();
+};
+
+// Once our own roads are drawn, hide the base map's road lines (they would double up).
+let baseRoadsHidden=false;
+function hideBaseRoads(){
+ if(baseRoadsHidden||!sceneReady)return;
+ baseRoadsHidden=true;
+ safe('hide base roads',()=>{
+  map.getStyle().layers.forEach(l=>{
+   if(l['source-layer']==='transportation'&&l.type==='line'){
+    map.setLayoutProperty(l.id,'visibility','none');
+   }
+  });
+ });
+}
+
 // ===================================
-// 3. ROAD NETWORK (real OpenStreetMap roads, loaded in tiles)
+// 4. LANDMARKS AND PLACES
+// ===================================
+
+const PLACES=[
+ {name:'Cape Town CBD',lat:-33.9249,lng:18.4241},
+ {name:'Long Street',lat:-33.9255,lng:18.4180},
+ {name:'V&A Waterfront',lat:-33.9025,lng:18.4232},
+ {name:'Green Point',lat:-33.9060,lng:18.4030},
+ {name:'Sea Point Promenade',lat:-33.9170,lng:18.3860},
+ {name:'Camps Bay',lat:-33.9503,lng:18.3777},
+ {name:'Hout Bay',lat:-34.0495,lng:18.3565},
+ {name:'Table Mountain Cableway',lat:-33.9480,lng:18.4030},
+ {name:'Woodstock',lat:-33.9270,lng:18.4470}
+];
+
+// Name labels that float over the real terrain (approximate positions)
+const LABELS=[
+ {n:'TABLE MOUNTAIN',lat:-33.9628,lng:18.4098},
+ {n:"LION'S HEAD",lat:-33.9358,lng:18.3895},
+ {n:'SIGNAL HILL',lat:-33.9186,lng:18.4004},
+ {n:"DEVIL'S PEAK",lat:-33.9515,lng:18.4325},
+ {n:'CAPE TOWN STADIUM',lat:-33.9035,lng:18.4112},
+ {n:'V&A WATERFRONT',lat:-33.9025,lng:18.4232},
+ {n:'ROBBEN ISLAND',lat:-33.8076,lng:18.3714}
+];
+
+function ringLL(lng,lat,r,n){
+ const [cx,cy]=toXY(lng,lat);
+ const pts=[];
+ for(let i=0;i<=n;i++){
+  const a=i/n*Math.PI*2;
+  pts.push(toLL(cx+Math.cos(a)*r,cy+Math.sin(a)*r));
+ }
+ return pts;
+}
+
+function addLandmarks(){
+ // Cape Town Stadium: white bowl, roof ring, green pitch
+ const sx=18.4112,sy=-33.9035;
+ const feats=[
+  {type:'Feature',properties:{h:34,b:0,c:'#f1f1ee'},
+   geometry:{type:'Polygon',coordinates:[ringLL(sx,sy,98,36),ringLL(sx,sy,72,36).reverse()]}},
+  {type:'Feature',properties:{h:40,b:34,c:'#d9dadb'},
+   geometry:{type:'Polygon',coordinates:[ringLL(sx,sy,108,36),ringLL(sx,sy,66,36).reverse()]}},
+  {type:'Feature',properties:{h:.4,b:0,c:'#2f9a46'},
+   geometry:{type:'Polygon',coordinates:[ringLL(sx,sy,70,36)]}}
+ ];
+ map.addSource('cp-land',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+ map.addSource('cp-labels',{type:'geojson',data:{type:'FeatureCollection',
+  features:LABELS.map(p=>({type:'Feature',properties:{n:p.n},
+   geometry:{type:'Point',coordinates:[p.lng,p.lat]}}))}});
+ cpLandLayers().forEach(l=>map.addLayer(l));
+
+ // Table Mountain Aerial Cableway (approximate station positions)
+ const lower=[18.4026,-33.9487],upper=[18.4036,-33.9625];
+ const el=document.createElement('div');
+ el.className='cable';
+ el.textContent='🚡';
+ const cable=new maplibregl.Marker({element:el,anchor:'center'})
+  .setLngLat(lower).addTo(map);
+ const t0=performance.now();
+ setInterval(()=>{
+  const k=(Math.sin((performance.now()-t0)/9000)+1)/2;
+  cable.setLngLat([lower[0]+(upper[0]-lower[0])*k,lower[1]+(upper[1]-lower[1])*k]);
+ },200);
+}
+
+// ===================================
+// 5. ROAD NETWORK (real OpenStreetMap roads, loaded in tiles)
 // ===================================
 // Roads are stored as short segments in a spatial grid so the physics can
 // ask "where is the nearest road?" every frame, cheaply, on a phone.
@@ -404,11 +744,14 @@ const ROAD={
  living_street:{hw:5,limit:30}
 };
 const TRAFFIC_CLASSES=new Set(['primary','secondary','tertiary','residential','unclassified']);
+const BIG_ROADS=new Set(['motorway','trunk','primary','secondary','tertiary']);
 
 const CELL=60; // metres
 const grid=new Map();
 const seenWays=new Set();
+const wayStore=[];
 const cellKey=(cx,cy)=>cx*200003+cy;
+let sceneDirty=false;
 
 function addSegment(seg){
  const minx=Math.min(seg.ax,seg.bx),maxx=Math.max(seg.ax,seg.bx);
@@ -440,13 +783,25 @@ function addWay(way){
  const name=tags.name||tags.ref||'';
 
  const pts=way.geometry.map(p=>toXY(p.lon,p.lat));
+ let total=0;
  for(let i=0;i<pts.length-1;i++){
   const [ax,ay]=pts[i],[bx,by]=pts[i+1];
   const dx=bx-ax,dy=by-ay;
   const len2=dx*dx+dy*dy;
   if(len2<.01)continue;
-  addSegment({ax,ay,bx,by,dx,dy,len2,len:Math.sqrt(len2),hw,limit,name,oneway});
+  total+=Math.sqrt(len2);
+  addSegment({ax,ay,bx,by,dx,dy,len2,len:Math.sqrt(len2),hw,limit,name,oneway,cls:tags.highway});
  }
+
+ wayStore.push({
+  id:way.id,cls:tags.highway,hw,oneway,
+  w:hw*1.5,                       // painted road width in metres
+  xy:pts,
+  ll:way.geometry.map(p=>[p.lon,p.lat]),
+  mid:pts[pts.length>>1],
+  span:total/2+10
+ });
+ sceneDirty=true;
 
  if(TRAFFIC_CLASSES.has(tags.highway)&&way.geometry.length>=4){
   roadRoutes.push(makeRoute(way.geometry.map(p=>[p.lon,p.lat])));
@@ -545,6 +900,8 @@ async function processTileQueue(){
    const data=await fetchTile(tx,ty);
    data.elements.forEach(addWay);
    loadedTiles.add(id);
+   sceneDirty=true;
+   hideBaseRoads();
    startTrafficOnce();
   }catch(e){
    console.error('Road tile failed',id,e);
@@ -571,7 +928,7 @@ function ensureTiles(){
  const tx=Math.floor(lng/TS),ty=Math.floor(lat/TS);
  requestTile(tx,ty,true);
 
- const m=.004;
+ const m=.005;
  const fx=lng/TS-tx,fy=lat/TS-ty;
  const nearW=fx<m/TS,nearE=fx>1-m/TS,nearS=fy<m/TS,nearN=fy>1-m/TS;
  if(nearW)requestTile(tx-1,ty);
@@ -594,7 +951,108 @@ function ensureTiles(){
 }
 
 // ===================================
-// 4. DRIVING CONTROLS
+// 6. SCENE BUILDER: roads, trees, palms, streetlights near the car
+// ===================================
+
+let lastScene={x:1e9,y:1e9};
+
+function poly(cx,cy,r,n,rot){
+ const ring=[];
+ for(let i=0;i<=n;i++){
+  const a=(i/n)*Math.PI*2+(rot||0);
+  ring.push(toLL(cx+Math.cos(a)*r,cy+Math.sin(a)*r));
+ }
+ return{type:'Polygon',coordinates:[ring]};
+}
+
+// Walk along a polyline, calling fn every `step` metres
+function walkWay(w,step,offset,fn){
+ let carry=offset;
+ for(let i=0;i<w.xy.length-1;i++){
+  const [ax,ay]=w.xy[i],[bx,by]=w.xy[i+1];
+  const dx=bx-ax,dy=by-ay;
+  const len=Math.hypot(dx,dy);
+  if(len<.01)continue;
+  const ux=dx/len,uy=dy/len;
+  let d=carry;
+  while(d<len){
+   fn(ax+ux*d,ay+uy*d,ux,uy);
+   d+=step;
+  }
+  carry=d-len;
+ }
+}
+
+function refreshScene(){
+ if(!sceneReady)return;
+ const moved=Math.hypot(px-lastScene.x,py-lastScene.y);
+ if(!sceneDirty&&moved<100)return;
+ if(!wayStore.length)return;
+ hideBaseRoads();
+ sceneDirty=false;
+ lastScene={x:px,y:py};
+
+ const roadR=1100,propR=420;
+ const roads=[],trunks=[],canopy=[],lamps=[],glow=[];
+
+ for(const w of wayStore){
+  const dist=Math.hypot(w.mid[0]-px,w.mid[1]-py);
+  if(dist>roadR+w.span)continue;
+
+  if(roads.length<2200){
+   roads.push({type:'Feature',properties:{w:w.w,ow:w.oneway?1:0},
+    geometry:{type:'LineString',coordinates:w.ll}});
+  }
+
+  if(lowQuality||dist>propR+w.span)continue;
+
+  const big=BIG_ROADS.has(w.cls);
+  const treeStep=big?20:34;
+  const sideOff=w.w/2+5.2;
+
+  walkWay(w,treeStep,(w.id%7)*3,(x,y,ux,uy)=>{
+   if(trunks.length>=520)return;
+   if(Math.hypot(x-px,y-py)>propR)return;
+   const nx=-uy,ny=ux; // left normal
+   for(const side of [1,-1]){
+    // On two-way big roads keep trees on both sides; elsewhere alternate
+    if(!big&&side===-1&&((x*7+y*3)|0)%2)continue;
+    const tx=x+nx*sideOff*side,ty=y+ny*sideOff*side;
+    const hash=(Math.abs((x*31+y*17)|0)+w.id)%100;
+    const palm=hash<40;
+    const tall=palm?6.6:3;
+    trunks.push({type:'Feature',properties:{h:tall},geometry:poly(tx,ty,palm?.22:.28,6)});
+    canopy.push({type:'Feature',properties:{
+     b:palm?6:2.6,h:palm?7.7:8.2,
+     c:palm?'#2f8f3c':(hash%2?'#3a8d38':'#2b7a33')},
+     geometry:poly(tx,ty,palm?2.4:2.7,8)});
+   }
+  });
+
+  if(big||dist<250){
+   walkWay(w,42,(w.id%5)*6,(x,y,ux,uy)=>{
+    if(lamps.length>=170)return;
+    if(Math.hypot(x-px,y-py)>propR)return;
+    const lx=x-uy*(w.w/2+3.6),ly=y+ux*(w.w/2+3.6); // left side of the road
+    lamps.push({type:'Feature',properties:{b:0,h:7.6,c:'#9aa3aa'},geometry:poly(lx,ly,.16,4,.78)});
+    lamps.push({type:'Feature',properties:{b:7.6,h:8.1,c:'#fff3c4'},geometry:poly(lx,ly,.55,4,.78)});
+    glow.push({type:'Feature',properties:{},geometry:{type:'Point',coordinates:toLL(lx,ly)}});
+   });
+  }
+ }
+
+ const fc=f=>({type:'FeatureCollection',features:f});
+ safe('scene data',()=>{
+  map.getSource('cp-roads').setData(fc(roads));
+  map.getSource('cp-trunks').setData(fc(trunks));
+  map.getSource('cp-canopy').setData(fc(canopy));
+  map.getSource('cp-lamps').setData(fc(lamps));
+  map.getSource('cp-glow').setData(fc(glow));
+ });
+}
+
+// ===================================
+// 7. DRIVING CONTROLS
 // ===================================
 
 let speed=0;
@@ -604,12 +1062,12 @@ let steerAng=0;     // smoothed steering -1..1
 let accelerating=false;
 let braking=false;
 let lastTime=0;
-let paused=false;
 
 let px=0,py=0;      // car position in metres
 let lastGood={x:0,y:0};
 let curSeg=null;
 let snapPending=false;
+let dest=null;      // navigation target {name,lat,lng}
 
 (function initPos(){
  const c=map.getCenter();
@@ -619,7 +1077,7 @@ let snapPending=false;
 })();
 
 function hold(id,down,up){
- const el=document.getElementById(id);
+ const el=$(id);
 
  el.addEventListener('pointerdown',e=>{
   e.preventDefault();
@@ -643,51 +1101,50 @@ hold('right',()=>steering=1,()=>{
 });
 
 // ===================================
-// 5. CAMERA
+// 8. CAMERA, PLACES, PAUSE, DAY / NIGHT
 // ===================================
 
-document.getElementById('camera').onclick=()=>{
+$('camera').onclick=()=>{
  firstPerson=!firstPerson;
 
- document.getElementById('camera').textContent=
-  firstPerson?'CAMERA: 1ST':'CAMERA: 3RD';
+ $('camera').textContent=firstPerson?'1ST':'3RD';
+ $('interior').classList.toggle('hidden',!firstPerson);
+ document.body.classList.toggle('fp',firstPerson);
+ $('car').style.display=firstPerson?'none':'block';
 
- document.getElementById('cockpit')
-  .classList.toggle('hidden',!firstPerson);
-
- document.getElementById('car').style.display=
-  firstPerson?'none':'block';
-
- map.setPitch(firstPerson?57:63);
+ map.setPitch(firstPerson?PITCH_1ST:PITCH_3RD);
+ appliedX=NaN; // force camera update
 };
 
-// ===================================
-// 6. PLACES, PAUSE, DAY / NIGHT
-// ===================================
-
-const PLACES=[
- {name:'Cape Town CBD',lat:-33.9249,lng:18.4241},
- {name:'Long Street',lat:-33.9255,lng:18.4180},
- {name:'V&A Waterfront',lat:-33.9025,lng:18.4232},
- {name:'Green Point',lat:-33.9060,lng:18.4030},
- {name:'Sea Point Promenade',lat:-33.9170,lng:18.3860},
- {name:'Camps Bay',lat:-33.9503,lng:18.3777},
- {name:'Hout Bay',lat:-34.0495,lng:18.3565},
- {name:'Table Mountain Cableway',lat:-33.9480,lng:18.4030},
- {name:'Woodstock',lat:-33.9270,lng:18.4470}
-];
-
-const placesEl=document.getElementById('places');
+const placesEl=$('places');
 PLACES.forEach(p=>{
- const b=document.createElement('button');
- b.textContent=p.name;
- b.onclick=()=>{
+ const row=document.createElement('div');
+ row.className='p';
+
+ const go=document.createElement('button');
+ go.className='go';
+ go.textContent=p.name;
+ go.onclick=()=>{
   placesEl.classList.remove('open');
   teleport(p.lat,p.lng);
  };
- placesEl.appendChild(b);
+
+ const nv=document.createElement('button');
+ nv.className='nv';
+ nv.textContent='🧭';
+ nv.title='Navigate here';
+ nv.onclick=()=>{
+  placesEl.classList.remove('open');
+  dest=p;
+  $('nav').classList.add('show');
+ };
+
+ row.appendChild(go);
+ row.appendChild(nv);
+ placesEl.appendChild(row);
 });
-document.getElementById('placesBtn').onclick=()=>placesEl.classList.toggle('open');
+$('placesBtn').onclick=()=>placesEl.classList.toggle('open');
+$('nav').onclick=()=>{dest=null;$('nav').classList.remove('show');};
 
 function teleport(lat,lng){
  [px,py]=toXY(lng,lat);
@@ -695,32 +1152,39 @@ function teleport(lat,lng){
  speed=0;
  curSeg=null;
  snapPending=true;
+ lastScene={x:1e9,y:1e9};
  map.jumpTo({center:[lng,lat]});
  ensureTiles();
 }
 
-document.getElementById('pause').onclick=()=>{
+$('pause').onclick=()=>{
  paused=!paused;
- document.getElementById('pause').textContent=paused?'▶':'⏸';
- document.getElementById('pauseBox').classList.toggle('show',paused);
+ $('pause').textContent=paused?'▶':'⏸';
+ $('pauseBox').classList.toggle('show',paused);
 };
 
 let night=false;
-document.getElementById('nightBtn').onclick=()=>{
+$('nightBtn').onclick=()=>{
  night=!night;
  document.body.classList.toggle('night',night);
- document.getElementById('nightBtn').textContent=night?'☀️':'🌙';
+ $('nightBtn').textContent=night?'☀️':'🌙';
  if(carHemi){
   carHemi.intensity=night?.7:2;
   carSun.intensity=night?.6:2.4;
  }
- if(buildingLayerReady){
-  map.setPaintProperty('cape-town-buildings-3d','fill-extrusion-color',night?'#4a5a66':'#8799a3');
- }
+ safe('night sky',()=>map.setSky(night?SKY_NIGHT:SKY_DAY));
+ safe('night buildings',()=>{
+  extrusionIds.forEach(id=>{
+   map.setPaintProperty(id,'fill-extrusion-color',night?EXTR_NIGHT_COLOR():EXTR_COLOR_DAY);
+  });
+ });
+ safe('night lamps',()=>map.setPaintProperty('cp-glow','circle-opacity',night?.42:0));
+ safe('night asphalt',()=>map.setPaintProperty('cp-asphalt','line-color',night?'#1f2328':'#3a3f45'));
 };
+function EXTR_NIGHT_COLOR(){return EXTR_COLOR_NIGHT;}
 
 // ===================================
-// 7. TRAFFIC (on real roads, driving on the left like South Africa)
+// 9. TRAFFIC (on real roads, driving on the left like South Africa)
 // ===================================
 
 const trafficColors=[
@@ -866,7 +1330,7 @@ function moveRealTraffic(time){
 }
 
 // ===================================
-// 8. ENGINE + ROAD PHYSICS
+// 10. ENGINE + ROAD PHYSICS
 // ===================================
 
 const WHEELBASE=2.7;
@@ -910,12 +1374,12 @@ function constrainToRoad(dt){
    // Lane assist: align gently with the road when the player is not steering
    if(steering===0)hdg+=diff*Math.min(1,2*dt);
 
-   // Keep in the left lane on two-way roads
+   // Keep in the left lane on two-way roads (centre of the left lane)
    if(steering===0&&!s.oneway){
     const lx=-uy,ly=ux;
     const lateral=(px-hit.px)*lx+(py-hit.py)*ly;
-    const err=lateral-2;
-    if(Math.abs(err)<5){
+    const err=lateral-s.hw*.38;
+    if(Math.abs(err)<6){
      const k=Math.min(1,dt*.6);
      px-=lx*err*k;
      py-=ly*err*k;
@@ -972,8 +1436,57 @@ function physics(dt){
  }
 }
 
+// In first person the map camera orbits a point ahead of the car, so that
+// the camera itself ends up at the driver's eyes.
+function cameraCentre(){
+ if(!firstPerson)return toLL(px,py);
+ const lat=toLL(px,py)[1];
+ const mpp=78271.517*Math.cos(lat*Math.PI/180)/Math.pow(2,ZOOM);
+ const camDist=(innerHeight/2)/Math.tan(FOV/2*Math.PI/180)*mpp;
+ const ahead=camDist*Math.sin(PITCH_1ST*Math.PI/180);
+ return toLL(px+Math.sin(hdg)*ahead,py+Math.cos(hdg)*ahead);
+}
+
 let hudTimer=0;
 let appliedX=NaN,appliedY=NaN,appliedH=NaN;
+
+function updateNavAndSigns(){
+ const [lng,lat]=toLL(px,py);
+ const rel=p=>{
+  const dx=(p.lng-lng)*MX,dy=(p.lat-lat)*MY;
+  return{d:Math.hypot(dx,dy),a:wrapPI(Math.atan2(dx,dy)-hdg)};
+ };
+
+ if(dest){
+  const r=rel(dest);
+  $('navArrow').style.transform='rotate('+(r.a*180/Math.PI)+'deg)';
+  $('navDist').textContent=fmtDist(r.d);
+  $('navName').textContent=dest.name;
+  if(r.d<60){
+   toast('You have arrived: '+dest.name);
+   dest=null;
+   $('nav').classList.remove('show');
+   setTimeout(()=>toast(''),3000);
+  }
+ }
+
+ // Green direction sign on main roads, like the one in the concept art
+ const onMain=curSeg&&BIG_ROADS.has(curSeg.cls)&&speed>15;
+ const sign=$('sign');
+ if(onMain){
+  const list=PLACES.map(p=>({p,...rel(p)}))
+   .filter(o=>o.d>250&&o.d<30000)
+   .sort((a,b)=>a.d-b.d)
+   .slice(0,3);
+  const arrow=a=>Math.abs(a)<.6?'↑':a>=.6&&a<2.2?'→':a<=-.6&&a>-2.2?'←':'↓';
+  sign.innerHTML=list.map(o=>
+   '<div><span>'+o.p.name+'</span><span>'+arrow(o.a)+' '+fmtDist(o.d)+'</span></div>'
+  ).join('');
+  sign.classList.add('show');
+ }else{
+  sign.classList.remove('show');
+ }
+}
 
 function drive(time){
  const dt=Math.min((time-lastTime)/1000||0,.05);
@@ -985,33 +1498,35 @@ function drive(time){
  if(!paused&&moved){
   appliedX=px;appliedY=py;appliedH=hdg;
   map.jumpTo({
-   center:toLL(px,py),
+   center:cameraCentre(),
    bearing:hdg*180/Math.PI,
-   pitch:firstPerson?57:63
+   pitch:firstPerson?PITCH_1ST:PITCH_3RD
   });
  }
 
  // HUD
  const kmh=Math.round(speed);
  const limit=curSeg?curSeg.limit:null;
- document.getElementById('speed').textContent=kmh;
- document.getElementById('speedBox').classList.toggle('over',limit!==null&&kmh>limit+5);
- document.getElementById('dashSpeed').textContent=kmh+' KM/H';
- document.getElementById('limit').textContent=limit!==null?limit:'--';
+ $('speed').textContent=kmh;
+ $('speedBox').classList.toggle('over',limit!==null&&kmh>limit+5);
+ $('dashSpeed').textContent=kmh;
+ $('limit').textContent=limit!==null?limit:'--';
 
  hudTimer+=dt;
  if(hudTimer>.5){
   hudTimer=0;
-  document.getElementById('street').textContent=
-   (curSeg&&curSeg.name)||'SOUTH AFRICA';
+  $('street').textContent=(curSeg&&curSeg.name)||'South Africa';
 
-  let bestName='CAPE TOWN',bestD=3000;
+  let bestName='Cape Town',bestD=3000;
   const [lng,lat]=toLL(px,py);
   PLACES.forEach(p=>{
    const d=Math.hypot((p.lng-lng)*MX,(p.lat-lat)*MY);
-   if(d<bestD){bestD=d;bestName=p.name.toUpperCase();}
+   if(d<bestD){bestD=d;bestName=p.name;}
   });
-  document.getElementById('place').textContent=bestName;
+  $('place').textContent=bestName;
+
+  updateNavAndSigns();
+  refreshScene();
  }
 
  // The map turns with the car, so the car always points up the screen.
@@ -1020,8 +1535,7 @@ function drive(time){
   carBodyGroup.rotation.y=-steerAng*.3;
   carBodyGroup.rotation.z=steerAng*.025*Math.min(1,speed/60);
  }
- document.getElementById('steerWheel').style.transform=
-  'translateX(-50%) rotate('+(steerAng*70)+'deg)';
+ $('steerWheel').style.transform='rotate('+(steerAng*70)+'deg)';
 
  spinningWheels.forEach(w=>{
   w.rotation.x+=speed*dt*.6;
